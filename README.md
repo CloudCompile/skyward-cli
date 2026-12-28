@@ -1,9 +1,9 @@
 # skyward
 
-[![tests](https://github.com/CloudCompile/skyward-cli/actions/workflows/tests.yml/badge.svg)](https://github.com/CloudCompile/skyward-cli/actions/workflows/tests.yml)
+[![ci](https://github.com/CloudCompile/skyward-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/CloudCompile/skyward-cli/actions/workflows/ci.yml)
 
 Grades, assignments, schedule and attendance from Skyward Student/Family
-Access, in your terminal. Python + [typer](https://typer.tiangolo.com)/[rich](https://rich.readthedocs.io),
+Access, in your terminal. Rust + [clap](https://docs.rs/clap),
 `--json` on every read command.
 
 Works against any district that uses the Skyward Student/Family Access
@@ -40,14 +40,16 @@ GPA 3.50  ·  rank 45 of 320
 | `skyward schedule [--day YYYY-MM-DD] [--json]` | the current term's schedule with times and rooms |
 | `skyward attendance [--json]` | absences, tardies, excused periods |
 
-Every command takes `--base URL` (default: Rochester) so it works against
-any district's Skyward, and `--json` where noted for piping into other
-tools (`jq`, a widget, the Tidbyt renderer, …).
+Every command takes `--base URL` (or `SKYWARD_BASE`, or `base=` in the
+config file) so it works against any district's Skyward, and `--json`
+where noted for piping into other tools (`jq`, a widget, the Tidbyt
+renderer, …).
 
 ## Logging in
 
 Skyward sessions die after a few minutes, so skyward **logs in fresh on
-every run** and never stores cookies. Credentials come from, in order:
+every run** and never stores cookies on disk. Credentials come from, in
+order:
 
 1. `--user/-u`, `--password/-p` flags
 2. `SKYWARD_USER`, `SKYWARD_PASS`, `SKYWARD_SECURITY_CODE` env vars
@@ -59,7 +61,7 @@ every run** and never stores cookies. Credentials come from, in order:
    # security_code=123456   # only if the district forces MFA
    ```
 
-4. prompt (`getpass`, so it never lands in shell history)
+4. prompt (password input is hidden, so it never lands in shell history)
 
 The config file should be `chmod 600`. `skyward` never ticks "trust this
 device" on the Skyward login form, so it can't silently expire sessions
@@ -87,27 +89,38 @@ scraping thousands of `<td>`s. GPA/class rank is fetched the way the page's
 own JS does it: `POST /Sky/web/httploader.p?file=sfgradebook002.w` with
 `action=viewGPARank`.
 
-If Skyward changes its markup, `skyward/parse.py` is the only file to
-touch, and `tests/fixtures/pages.py` is a synthetic copy of the page
-shapes to test against.
+If Skyward changes its markup, `src/parse.rs` is the only file to touch,
+and `tests/common/pages.rs` is a synthetic copy of the page shapes to test
+against.
 
 ## Install
 
 ```console
-$ ./install.sh            # pipx-style editable install into ~/.venv-skyward
+$ ./install.sh            # cargo build --release, then symlink into ~/.local/bin/skyward
 ```
 
-or run straight from the checkout: `./skyward-cli grades`.
+or install with cargo:
+
+```console
+$ cargo install --path .
+```
+
+or run straight from the checkout: `cargo run --release -- grades` (or
+`./target/release/skyward grades`).
 
 ## Tests
 
 ```console
-$ python3 -m pytest
+$ cargo test
+$ cargo fmt --check
+$ cargo clippy --all-targets -- -D warnings
 ```
 
-37 tests: parsers against synthetic pages, plus the CLI end-to-end against
-a fake Skyward HTTP server (`tests/fake_skyward.py`) that reproduces the
-token protocol, session expiry, and the `httploader.p` AJAX path.
+39 tests: parsers against synthetic pages, the client protocol against a
+fake Skyward HTTP server (`tests/common/fake_skyward.rs`) that reproduces
+the token protocol, session expiry, and the `httploader.p` AJAX path, plus
+the CLI end-to-end against the same fake server. No live credentials or
+network access are needed.
 
 ## Notes
 
