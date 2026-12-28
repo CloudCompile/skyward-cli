@@ -114,6 +114,19 @@ fn test_current_term_from_date_ranges() {
 }
 
 #[test]
+fn test_current_term_across_century() {
+    let page = r#"<div id="grid_9_DAYS"><span>(12/01/99 - 01/30/00)</span></div>"#;
+    assert_eq!(
+        parse::current_term(page, NaiveDate::from_ymd_opt(2099, 12, 15)),
+        "9"
+    );
+    assert_eq!(
+        parse::current_term(page, NaiveDate::from_ymd_opt(2100, 1, 10)),
+        "9"
+    );
+}
+
+#[test]
 fn test_attendance() {
     let entries = parse::parse_attendance(&pages::attendance());
     let reasons: Vec<&str> = entries.iter().map(|e| e.reason.as_str()).collect();

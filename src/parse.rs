@@ -14,7 +14,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-use chrono::{Local, NaiveDate};
+use chrono::{Datelike, Local, NaiveDate};
 use indexmap::IndexMap;
 use regex::Regex;
 use serde::Serialize;
@@ -707,6 +707,19 @@ pub fn parse_schedule(markup: &str) -> Vec<ScheduledClass> {
     out
 }
 
+/// Interpret a two-digit year relative to `today` (nearest century), so the
+/// parser keeps working across century boundaries instead of assuming 20xx.
+fn expand_two_digit_year(two_digit: i32, today: NaiveDate) -> i32 {
+    let current_century = (today.year() / 100) * 100;
+    let mut year = current_century + two_digit;
+    if year < today.year() - 50 {
+        year += 100;
+    } else if year > today.year() + 50 {
+        year -= 100;
+    }
+    year
+}
+
 pub fn current_term(markup: &str, today: Option<NaiveDate>) -> String {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| {
@@ -718,12 +731,12 @@ pub fn current_term(markup: &str, today: Option<NaiveDate>) -> String {
     let today = today.unwrap_or_else(|| Local::now().date_naive());
     for m in re.captures_iter(markup) {
         let start = NaiveDate::from_ymd_opt(
-            2000 + m[4].parse::<i32>().unwrap_or(0),
+            expand_two_digit_year(m[4].parse::<i32>().unwrap_or(0), today),
             m[2].parse::<u32>().unwrap_or(0),
             m[3].parse::<u32>().unwrap_or(0),
         );
         let end = NaiveDate::from_ymd_opt(
-            2000 + m[7].parse::<i32>().unwrap_or(0),
+            expand_two_digit_year(m[7].parse::<i32>().unwrap_or(0), today),
             m[5].parse::<u32>().unwrap_or(0),
             m[6].parse::<u32>().unwrap_or(0),
         );

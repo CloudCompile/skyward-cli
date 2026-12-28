@@ -161,8 +161,8 @@ fn test_token_session_id() {
     ]
     .into_iter()
     .collect();
-    assert_eq!(sky::token_session_id(&tokens), "ab");
-    assert_eq!(sky::token_session_id(&IndexMap::new()), "");
+    assert_eq!(sky::token_session_id(&tokens), Some("ab".to_string()));
+    assert_eq!(sky::token_session_id(&IndexMap::new()), None);
 }
 
 #[test]

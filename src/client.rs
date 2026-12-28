@@ -325,8 +325,7 @@ impl SkywardClient {
                 )
             })
             .collect();
-        let sid = token_session_id(&tokens);
-        if !sid.is_empty() {
+        if let Some(sid) = token_session_id(&tokens) {
             state.insert("sessionid".to_string(), sid);
         }
         // The reply itself carries fresh enc/encses; prefer it over the form's.
@@ -409,7 +408,11 @@ impl SkywardClient {
         self.fetch(HOME, &[], refresh)
     }
 
-    /// Hit an in-page dialog endpoint (e.g. GPA / class rank).
+    /// POST an in-page dialog action to the gradebook page itself.
+    ///
+    /// This endpoint (`sfgradebook001.w` with `action` + `fromHttp=yes`) is
+    /// distinct from the AJAX dialogs served by `httploader.p`; use
+    /// [`SkywardClient::ajax`] for those (for example GPA / class rank).
     pub fn dialog(
         &mut self,
         action: &str,
@@ -504,10 +507,13 @@ pub fn parse_tokens(response_text: &str) -> Result<IndexMap<String, String>, Sky
 }
 
 /// sessionid the framework sends on AJAX calls (webrecid + wfaaclrecid).
-pub fn token_session_id(tokens: &IndexMap<String, String>) -> String {
+///
+/// Returns `None` when either token is missing, so callers do not send an
+/// empty session id to `httploader.p` by accident.
+pub fn token_session_id(tokens: &IndexMap<String, String>) -> Option<String> {
     match (tokens.get("webrecid"), tokens.get("wfaaclrecid")) {
-        (Some(a), Some(b)) if !a.is_empty() && !b.is_empty() => format!("{a}{b}"),
-        _ => String::new(),
+        (Some(a), Some(b)) if !a.is_empty() && !b.is_empty() => Some(format!("{a}{b}")),
+        _ => None,
     }
 }
 
