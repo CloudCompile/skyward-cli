@@ -1,0 +1,26 @@
+[package]
+name = "skyward-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Skyward grades, assignments, schedule and attendance in your terminal"
+license = "MIT"
+readme = "README.md"
+
+[[bin]]
+name = "skyward"
+path = "src/main.rs"
+
+[lib]
+name = "skyward"
+path = "src/lib.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4", features = ["derive"] }
+html-escape = "0.2"
+indexmap = { version = "2", features = ["serde"] }
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "cookies", "rustls-tls"] }
+rpassword = "7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

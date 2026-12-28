@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-# Install skyward: a dedicated venv in ~/.venv-skyward plus a ~/.local/bin
-# symlink, matching how the other box tools are laid out.
+# Install skyward: build the Rust release binary and link it into ~/.local/bin.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VENV="${SKYWARD_VENV:-$HOME/.venv-skyward}"
 BIN="${SKYWARD_BIN:-$HOME/.local/bin}"
+CARGO="${CARGO:-$HOME/.cargo/bin/cargo}"
+if [ ! -x "$CARGO" ]; then
+    CARGO="$(command -v cargo)"
+fi
 
-python3 -m venv "$VENV"
-"$VENV/bin/pip" -q install --upgrade pip
-"$VENV/bin/pip" -q install -e "$HERE"
-
-mkdir -p "$BIN"
-ln -sf "$VENV/bin/skyward" "$BIN/skyward"
+"$CARGO" build --release --manifest-path "$HERE/Cargo.toml"
+install -Dm755 "$HERE/target/release/skyward" "$BIN/skyward"
 
 mkdir -p "$HOME/.config/skyward"
 if [ ! -e "$HOME/.config/skyward/config" ]; then
@@ -26,5 +24,5 @@ EOF
     echo "wrote template $HOME/.config/skyward/config"
 fi
 
-echo "installed: $BIN/skyward  ->  $VENV"
+echo "installed: $BIN/skyward  ->  $HERE/target/release/skyward"
 "$BIN/skyward" --help >/dev/null && echo "ok"
